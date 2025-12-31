@@ -33,7 +33,6 @@ var (
 		"shared",
 		"testkey",
 		"bluetooth",
-		"nfc",
 	}
 )
 
@@ -60,14 +59,15 @@ func init() {
 	android.RegisterModuleType("mac_permissions", macPermissionsFactory)
 }
 
-func getAllKeyPaths(ctx android.ModuleContext, dir android.SourcePath) android.Paths {
-	var keys android.Paths
+func getAllPlatformKeyPaths(ctx android.ModuleContext) android.Paths {
+	var platformKeys android.Paths
 
+	defaultCertificateDir := ctx.Config().DefaultAppCertificateDir(ctx)
 	for _, key := range AllPlatformKeys {
-		keys = append(keys, dir.Join(ctx, key+".x509.pem"))
+		platformKeys = append(platformKeys, defaultCertificateDir.Join(ctx, key+".x509.pem"))
 	}
 
-	return keys
+	return platformKeys
 }
 
 func (m *macPermissionsModule) DepsMutator(ctx android.BottomUpMutatorContext) {
@@ -89,8 +89,7 @@ func buildVariant(ctx android.ModuleContext) string {
 }
 
 func (m *macPermissionsModule) GenerateAndroidBuildActions(ctx android.ModuleContext) {
-	platformKeys := getAllKeyPaths(ctx, ctx.Config().DefaultAppCertificateDir(ctx))
-	mainlineKeys := getAllKeyPaths(ctx, ctx.Config().MainlineSepolicyDevCertificatesDir(ctx))
+	platformKeys := getAllPlatformKeyPaths(ctx)
 	keys := android.PathsForModuleSrc(ctx, m.properties.Keys)
 	srcs := android.PathsForModuleSrc(ctx, m.properties.Srcs)
 
@@ -102,8 +101,7 @@ func (m *macPermissionsModule) GenerateAndroidBuildActions(ctx android.ModuleCon
 		FlagForEachArg("-D", ctx.DeviceConfig().SepolicyM4Defs()).
 		Inputs(keys).
 		FlagWithOutput("> ", m4Keys).
-		Implicits(platformKeys).
-		Implicits(mainlineKeys)
+		Implicits(platformKeys)
 
 	m.outputPath = android.PathForModuleOut(ctx, m.stem())
 	rule.Command().Text("DEFAULT_SYSTEM_DEV_CERTIFICATE="+ctx.Config().DefaultAppCertificateDir(ctx).String()).

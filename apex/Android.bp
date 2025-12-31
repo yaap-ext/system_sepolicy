@@ -198,13 +198,6 @@ filegroup {
 }
 
 filegroup {
-    name: "com.android.telephony2-file_contexts",
-    srcs: [
-        "com.android.telephony2-file_contexts",
-    ],
-}
-
-filegroup {
     name: "com.android.tzdata-file_contexts",
     srcs: [
         "com.android.tzdata-file_contexts",
@@ -302,9 +295,9 @@ filegroup {
 }
 
 filegroup {
-    name: "com.android.telecom-file_contexts",
+    name: "com.android.telephonymodules-file_contexts",
     srcs: [
-        "com.android.telecom-file_contexts",
+        "com.android.telephonymodules-file_contexts",
     ],
 }
 
