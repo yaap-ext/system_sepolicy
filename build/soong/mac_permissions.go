@@ -64,10 +64,7 @@ func getAllKeyPaths(ctx android.ModuleContext, dir android.SourcePath) android.P
 	var keys android.Paths
 
 	for _, key := range AllPlatformKeys {
-		optKey := android.ExistentPathForSource(ctx, dir.Join(ctx, key+".x509.pem").String())
-		if optKey.Valid() {
-			keys = append(keys, optKey.Path())
-		}
+		keys = append(keys, dir.Join(ctx, key+".x509.pem"))
 	}
 
 	return keys
@@ -94,7 +91,6 @@ func buildVariant(ctx android.ModuleContext) string {
 func (m *macPermissionsModule) GenerateAndroidBuildActions(ctx android.ModuleContext) {
 	platformKeys := getAllKeyPaths(ctx, ctx.Config().DefaultAppCertificateDir(ctx))
 	mainlineKeys := getAllKeyPaths(ctx, ctx.Config().MainlineSepolicyDevCertificatesDir(ctx))
-	bluetoothKeys := getAllKeyPaths(ctx, ctx.Config().MainlineBluetoothSepolicyDevCertificatesDir(ctx))
 	keys := android.PathsForModuleSrc(ctx, m.properties.Keys)
 	srcs := android.PathsForModuleSrc(ctx, m.properties.Srcs)
 
@@ -107,13 +103,11 @@ func (m *macPermissionsModule) GenerateAndroidBuildActions(ctx android.ModuleCon
 		Inputs(keys).
 		FlagWithOutput("> ", m4Keys).
 		Implicits(platformKeys).
-		Implicits(mainlineKeys).
-		Implicits(bluetoothKeys)
+		Implicits(mainlineKeys)
 
 	m.outputPath = android.PathForModuleOut(ctx, m.stem())
 	rule.Command().Text("DEFAULT_SYSTEM_DEV_CERTIFICATE="+ctx.Config().DefaultAppCertificateDir(ctx).String()).
 		Text("MAINLINE_SEPOLICY_DEV_CERTIFICATES="+ctx.Config().MainlineSepolicyDevCertificatesDir(ctx).String()).
-		Text("MAINLINE_BLUETOOTH_SEPOLICY_DEV_CERTIFICATES="+ctx.Config().MainlineBluetoothSepolicyDevCertificatesDir(ctx).String()).
 		BuiltTool("insertkeys").
 		FlagWithArg("-t ", buildVariant(ctx)).
 		Input(m4Keys).
@@ -144,7 +138,6 @@ func (m *macPermissionsModule) AndroidMk() android.AndroidMkData {
 //
 //	DEFAULT_SYSTEM_DEV_CERTIFICATE
 //	MAINLINE_SEPOLICY_DEV_CERTIFICATES
-//	MAINLINE_BLUETOOTH_SEPOLICY_DEV_CERTIFICATES
 func macPermissionsFactory() android.Module {
 	m := &macPermissionsModule{}
 	m.AddProperties(&m.properties)

@@ -78,20 +78,17 @@ type cilCompatMap struct {
 	installPath   android.InstallPath
 }
 
-type CilCompatMapGeneratorInfo struct {
-	GeneratedMapFile android.OptionalPath
+type CilCompatMapGenerator interface {
+	GeneratedMapFile() android.OptionalPath
 }
-
-var CilCompatMapGeneratorInfoProvider = blueprint.NewProvider[CilCompatMapGeneratorInfo]()
 
 func expandTopHalf(ctx android.ModuleContext) android.OptionalPath {
 	var topHalf android.OptionalPath
-	ctx.VisitDirectDepsProxy(func(dep android.ModuleProxy) {
+	ctx.VisitDirectDeps(func(dep android.Module) {
 		depTag := ctx.OtherModuleDependencyTag(dep)
 		switch depTag {
 		case TopHalfDepTag:
-			info := android.OtherModuleProviderOrDefault(ctx, dep, CilCompatMapGeneratorInfoProvider)
-			topHalf = info.GeneratedMapFile
+			topHalf = dep.(CilCompatMapGenerator).GeneratedMapFile()
 		}
 	})
 	return topHalf
@@ -156,10 +153,6 @@ func (c *cilCompatMap) GenerateAndroidBuildActions(ctx android.ModuleContext) {
 		ctx.SetOutputFiles(android.Paths{c.installSource.Path()}, "")
 	}
 
-	android.SetProvider(ctx, CilCompatMapGeneratorInfoProvider, CilCompatMapGeneratorInfo{
-		GeneratedMapFile: c.installSource,
-	})
-
 	moduleInfoJSON := ctx.ModuleInfoJSON()
 	moduleInfoJSON.Class = []string{"ETC"}
 	moduleInfoJSON.SystemSharedLibs = []string{"none"}
@@ -187,4 +180,10 @@ func (c *cilCompatMap) AndroidMkEntries() []android.AndroidMkEntries {
 			},
 		},
 	}}
+}
+
+var _ CilCompatMapGenerator = (*cilCompatMap)(nil)
+
+func (c *cilCompatMap) GeneratedMapFile() android.OptionalPath {
+	return c.installSource
 }

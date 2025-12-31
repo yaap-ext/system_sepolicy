@@ -69,7 +69,7 @@ type selinuxContextsModule struct {
 	seappProperties seappProperties
 	build           func(ctx android.ModuleContext, inputs android.Paths) android.Path
 	deps            func(ctx android.BottomUpMutatorContext)
-	outputPath      android.Path
+	outputPath      android.OutputPath
 	installPath     android.InstallPath
 }
 
@@ -147,18 +147,20 @@ func (m *selinuxContextsModule) GenerateAndroidBuildActions(ctx android.ModuleCo
 	}
 
 	if m.InRecovery() && !m.onlyInRecovery() {
-		dep := ctx.GetDirectDepProxyWithTag(m.Name(), reuseContextsDepTag)
-		m.outputPath = android.OutputFileForModule(ctx, dep, "")
-		ctx.InstallFile(m.installPath, m.stem(), m.outputPath)
-		return
+		dep := ctx.GetDirectDepWithTag(m.Name(), reuseContextsDepTag)
+
+		if reuseDeps, ok := dep.(*selinuxContextsModule); ok {
+			m.outputPath = reuseDeps.outputPath
+			ctx.InstallFile(m.installPath, m.stem(), m.outputPath)
+			return
+		}
 	}
 
 	builtContext := m.build(ctx, android.PathsForModuleSrc(ctx, m.properties.Srcs))
 
-	outputPath := pathForModuleOut(ctx, m.stem())
-	android.CopyFileRule(ctx, builtContext, outputPath)
-	ctx.InstallFile(m.installPath, m.stem(), outputPath)
-	m.outputPath = outputPath
+	m.outputPath = pathForModuleOut(ctx, m.stem())
+	android.CopyFileRule(ctx, builtContext, m.outputPath)
+	ctx.InstallFile(m.installPath, m.stem(), m.outputPath)
 
 	ctx.SetOutputFiles([]android.Path{m.outputPath}, "")
 }
@@ -236,8 +238,6 @@ func (m *selinuxContextsModule) ImageMutatorBegin(ctx android.ImageInterfaceCont
 			"doesn't make sense at the same time as `recovery: true`")
 	}
 }
-
-func (m *selinuxContextsModule) ImageMutatorSupported() bool { return true }
 
 func (m *selinuxContextsModule) VendorVariantNeeded(ctx android.ImageInterfaceContext) bool {
 	return false
@@ -423,12 +423,12 @@ func (m *selinuxContextsModule) buildPropertyContexts(ctx android.ModuleContext,
 	}
 
 	var apiFiles android.Paths
-	ctx.VisitDirectDepsProxyWithTag(syspropLibraryDepTag, func(c android.ModuleProxy) {
-		info, ok := android.OtherModuleProvider(ctx, c, sysprop.SyspropLibraryInfoProvider)
+	ctx.VisitDirectDepsWithTag(syspropLibraryDepTag, func(c android.Module) {
+		i, ok := c.(interface{ CurrentSyspropApiFile() android.OptionalPath })
 		if !ok {
 			panic(fmt.Errorf("unknown dependency %q for %q", ctx.OtherModuleName(c), ctx.ModuleName()))
 		}
-		if api := info.CurrentApiFile; api.Valid() {
+		if api := i.CurrentSyspropApiFile(); api.Valid() {
 			apiFiles = append(apiFiles, api.Path())
 		}
 	})
@@ -730,8 +730,6 @@ func (m *contextsTestModule) AndroidMkEntries() []android.AndroidMkEntries {
 // modules as its sources.
 func (m *contextsTestModule) ImageMutatorBegin(ctx android.ImageInterfaceContext) {
 }
-
-func (m *contextsTestModule) ImageMutatorSupported() bool { return true }
 
 func (m *contextsTestModule) VendorVariantNeeded(ctx android.ImageInterfaceContext) bool {
 	return false

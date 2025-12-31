@@ -198,9 +198,9 @@ filegroup {
 }
 
 filegroup {
-    name: "com.android.telephonycore-file_contexts",
+    name: "com.android.telephony2-file_contexts",
     srcs: [
-        "com.android.telephonycore-file_contexts",
+        "com.android.telephony2-file_contexts",
     ],
 }
 
@@ -347,12 +347,5 @@ filegroup {
     name: "com.android.profiling-file_contexts",
     srcs: [
         "com.android.profiling-file_contexts",
-    ],
-}
-
-filegroup {
-    name: "com.google.android.gmssystem-file_contexts",
-    srcs: [
-        "com.google.android.gmssystem-file_contexts",
     ],
 }
